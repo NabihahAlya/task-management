@@ -1,26 +1,174 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fffdf7;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --border-subtle: #fde68a;
+
+  /* Skala & ukuran font */
+  --font-scale: 1;
+  --font-size-h1: 2.25rem;
+  --font-line-height-h1: 1.2;
+  --font-weight-h1: 700;
+  --font-size-h2: 1.5rem;
+  --font-line-height-h2: 1.3;
+  --font-weight-h2: 700;
+  --font-size-h3: 1.25rem;
+  --font-line-height-h3: 1.4;
+  --font-weight-h3: 600;
+  --font-size-normal: 1.125rem;
+  --font-size-medium: 1rem;
+  --font-size-small: 0.875rem;
+  --font-size-xs: 0.75rem;
 }
 
+html {
+  font-size: calc(100% * var(--font-scale));
+}
+
+@theme {
+  --color-brand-orange: #f97316;
+  --color-brand-orange-dark: #ea580c;
+  --color-brand-amber: #f59e0b;
+  --color-brand-yellow: #facc15;
+  --color-brand-yellow-light: #fef9c3;
+  --color-brand-orange-light: #ffedd5;
+  --color-brand-navy: #1e293b;
+  --color-brand-dark: #0f172a;
+
+  --text-micro: 0.625rem;
+  --text-caption: 0.6875rem;
+}
+
+/* Merujuk variabel lain (termasuk font dari next/font), jadi pakai inline */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface: var(--surface);
+  --color-border-subtle: var(--border-subtle);
+
+  --font-sans: var(--font-family-base), system-ui, sans-serif;
+
+  --text-h1: var(--font-size-h1);
+  --text-h1--line-height: var(--font-line-height-h1);
+  --text-h1--font-weight: var(--font-weight-h1);
+
+  --text-h2: var(--font-size-h2);
+  --text-h2--line-height: var(--font-line-height-h2);
+  --text-h2--font-weight: var(--font-weight-h2);
+
+  --text-h3: var(--font-size-h3);
+  --text-h3--line-height: var(--font-line-height-h3);
+  --text-h3--font-weight: var(--font-weight-h3);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@utility body-sm { font-size: var(--font-size-xs); }
+@utility body-text { font-size: var(--font-size-small); }
+@utility body-lg { font-size: var(--font-size-medium); }
+@utility body-xl { font-size: var(--font-size-normal); }
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-transparent text-sm font-semibold transition cursor-pointer select-none;
+    @apply px-5 py-2.5;
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-sm { @apply px-3.5 py-1.5 text-xs rounded-lg; }
+  .btn-lg { @apply px-6 py-3.5 text-base rounded-2xl; }
+  .btn-pill { @apply rounded-full; }
+
+  .btn-primary { @apply bg-brand-orange text-white shadow-sm hover:bg-brand-orange-dark; }
+  .btn-secondary { @apply bg-brand-amber text-white shadow-sm hover:bg-amber-600; }
+  .btn-soft { @apply bg-brand-orange-light text-brand-orange-dark hover:bg-orange-200/70; }
+  .btn-outline { @apply border-orange-200 bg-white text-brand-dark hover:bg-brand-yellow-light/60; }
+  .btn-danger { @apply bg-red-600 text-white shadow-sm hover:bg-red-700; }
+  .btn-danger-soft { @apply border-red-200/50 bg-red-50 text-red-600 hover:bg-red-100; }
+
+  .heading-page { @apply text-2xl sm:text-3xl font-bold leading-tight tracking-tight text-brand-dark; }
+  .heading-section { @apply text-lg sm:text-xl font-bold leading-tight tracking-tight text-brand-navy; }
+  .heading-sub { @apply text-base font-semibold leading-snug text-brand-dark; }
+
+  .card {
+    @apply bg-white border border-orange-100 rounded-2xl shadow-xs p-5;
+  }
+  .input-field {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-brand-dark placeholder:text-slate-400 transition;
+    @apply focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/20;
+    @apply disabled:bg-slate-100 disabled:cursor-not-allowed;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .badge-todo { @apply bg-slate-100 text-slate-700; }
+  .badge-in-progress { @apply bg-amber-100 text-amber-800; }
+  .badge-review { @apply bg-orange-100 text-orange-800; }
+  .badge-done { @apply bg-emerald-100 text-emerald-800; }
+
+  .badge-low { @apply bg-slate-100 text-slate-600; }
+  .badge-medium { @apply bg-yellow-100 text-yellow-800; }
+  .badge-high { @apply bg-orange-100 text-orange-700; }
+  .badge-urgent { @apply bg-red-100 text-red-700; }
+
+  .page-container {
+    @apply w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8;
+  }
+}
+
+@layer utilities {
+  .hide-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .auth-page-bg {
+    background:
+      radial-gradient(ellipse at 92% 10%, rgb(254 240 138 / 55%), transparent 34rem),
+      radial-gradient(ellipse at 8% 90%, rgb(255 237 213 / 65%), transparent 30rem),
+      linear-gradient(180deg, #fffdf7 0%, #fff7ed 100%);
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+.touch-target {
+  position: relative;
+}
+@media (pointer: coarse) {
+  .touch-target::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 2.75rem);
+    height: max(100%, 2.75rem);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Cegah background biru dari autofill browser */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  transition: background-color 9999s ease-in-out 0s;
 }
