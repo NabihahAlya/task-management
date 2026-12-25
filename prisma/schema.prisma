@@ -97,8 +97,9 @@ model Session {
 // 3. Projects, Members & Categories
 model Project {
   id        String    @id @default(cuid())
-  title     String
-  ownerId   String    @map("owner_id")
+  title       String
+  description String?   @db.Text
+  ownerId     String    @map("owner_id")
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
@@ -146,7 +147,6 @@ model Category {
 enum TaskStatus {
   TODO
   IN_PROGRESS
-  REVIEW
   DONE
 }
 
@@ -154,7 +154,6 @@ enum TaskPriority {
   LOW
   MEDIUM
   HIGH
-  URGENT
 }
 
 model Task {
@@ -164,6 +163,7 @@ model Task {
   assigneeId  String?      @map("assignee_id")
   title       String
   description String?      @db.Text
+  result      String?      @db.Text // catatan hasil dari penanggung jawab
   dueDate     DateTime?    @map("due_date")
   status      TaskStatus   @default(TODO)
   priority    TaskPriority @default(MEDIUM)
@@ -191,6 +191,7 @@ model Attachment {
   filePath   String   @map("file_path")
   mimeType   String   @map("mime_type")
   fileSize   Int      @map("file_size")
+  isResult   Boolean  @default(false) @map("is_result") // true = hasil penanggung jawab, false = dokumen pemberi tugas
   createdAt  DateTime @default(now()) @map("created_at")
 
   task     Task @relation(fields: [taskId], references: [id], onDelete: Cascade)

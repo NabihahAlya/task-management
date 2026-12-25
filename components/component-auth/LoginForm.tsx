@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Mail, Lock } from "lucide-react";
 import { loginSchema } from "@/lib/validation/auth";
 import { InputField } from "./CardLogin";
@@ -8,7 +9,8 @@ import GithubLoginButton from "./GithubLoginButton";
 import { useAuthForm } from "../../app/hooks/useAuthForm";
 
 export default function LoginForm({ onForgot }: { onForgot: () => void }) {
-  const { errors, loading, formProps } = useAuthForm(loginSchema, "/api/auth/login");
+  const router = useRouter();
+  const { errors, loading, formProps } = useAuthForm(loginSchema, "/api/auth/login", () => router.push("/dashboard"));
 
   return (
     <form {...formProps} className="space-y-4">

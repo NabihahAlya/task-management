@@ -141,6 +141,8 @@ async function main() {
   const projectsData = [
     {
       title: "Project Nolla Big Data",
+      description:
+        "Modul latihan adaptif Nolla untuk siswa SD dan SMP.\n\nArahan:\n1. Catat kendala di komentar task\n2. Sertakan tautan hasil di catatan pekerjaan\n\nReferensi:\n- Brief project: https://example.com/nolla/brief\n- Kurikulum: https://example.com/nolla/kurikulum",
       ownerId: member1.id,
       memberIds: [member1.id, member2.id],
       categories: [
@@ -149,6 +151,7 @@ async function main() {
           tasks: [
             {
               title: "Setup Arsitektur Backend API",
+              result: "Sudah selesai dan diuji. Hasilnya: https://example.com/hasil/1",
               description: "Menyiapkan struktur REST API dan koneksi database untuk modul latihan adaptif Nolla.",
               status: TaskStatus.DONE,
               priority: TaskPriority.HIGH,
@@ -174,7 +177,7 @@ async function main() {
             {
               title: "Optimasi Query Riwayat Jawaban",
               description: "Menambahkan indexing pada tabel log pengerjaan soal untuk mempercepat filter.",
-              status: TaskStatus.REVIEW,
+              status: TaskStatus.IN_PROGRESS,
               priority: TaskPriority.LOW,
               assigneeId: member2.id,
               dueDate: daysFromNow(10),
@@ -186,6 +189,7 @@ async function main() {
           tasks: [
             {
               title: "Buat Skenario UAT Fitur Kuis",
+              result: "Sudah selesai dan diuji. Hasilnya: https://example.com/hasil/2",
               description: "Menyusun daftar test case untuk alur mulai kuis hingga tampil pembahasan.",
               status: TaskStatus.DONE,
               priority: TaskPriority.MEDIUM,
@@ -204,7 +208,7 @@ async function main() {
               title: "Load Testing 30 Siswa Bersamaan",
               description: "Simulasi akses serentak dalam satu kelas untuk memantau latency server.",
               status: TaskStatus.TODO,
-              priority: TaskPriority.URGENT,
+              priority: TaskPriority.HIGH,
               assigneeId: member2.id,
               dueDate: daysFromNow(9),
             },
@@ -215,6 +219,7 @@ async function main() {
           tasks: [
             {
               title: "Kurasi Bank Soal Matematika SD",
+              result: "Sudah selesai dan diuji. Hasilnya: https://example.com/hasil/3",
               description: "Mengelompokkan soal pecahan dan bangun datar sesuai kurikulum SIBI.",
               status: TaskStatus.DONE,
               priority: TaskPriority.MEDIUM,
@@ -232,7 +237,7 @@ async function main() {
             {
               title: "Verifikasi Kunci Jawaban & Pembahasan",
               description: "Mengecek ulang akurasi langkah penyelesaian pada batch soal pertama.",
-              status: TaskStatus.REVIEW,
+              status: TaskStatus.IN_PROGRESS,
               priority: TaskPriority.HIGH,
               assigneeId: member1.id,
               dueDate: daysFromNow(11),
@@ -252,6 +257,7 @@ async function main() {
           tasks: [
             {
               title: "Riset Skema Adaptive Difficulty",
+              result: "Sudah selesai dan diuji. Hasilnya: https://example.com/hasil/4",
               description: "Menentukan bobot kenaikan/penurunan tingkat kesulitan berdasarkan skor siswa.",
               status: TaskStatus.DONE,
               priority: TaskPriority.HIGH,
@@ -262,7 +268,7 @@ async function main() {
               title: "Integrasi Gemini API untuk Generator Soal",
               description: "Membuat service wrapper dengan retry logic dan validasi output JSON.",
               status: TaskStatus.IN_PROGRESS,
-              priority: TaskPriority.URGENT,
+              priority: TaskPriority.HIGH,
               assigneeId: member1.id,
               dueDate: daysFromNow(6),
             },
@@ -288,6 +294,8 @@ async function main() {
     },
     {
       title: "Project Sistem Informasi Kepegawaian",
+      description:
+        "Aplikasi pengelolaan data pegawai, cuti, dan absensi.\n\nArahan:\n1. Ikuti desain yang sudah disepakati\n2. Uji setiap endpoint sebelum ditandai Done\n\nReferensi:\n- Dokumen kebutuhan: https://example.com/kepegawaian/kebutuhan\n- Desain antarmuka: https://example.com/kepegawaian/desain",
       ownerId: member2.id,
       memberIds: [member2.id, member1.id],
       categories: [
@@ -296,6 +304,7 @@ async function main() {
           tasks: [
             {
               title: "Desain Skema Database Pegawai & Jabatan",
+              result: "Sudah selesai dan diuji. Hasilnya: https://example.com/hasil/5",
               description: "Membuat relasi tabel pegawai, divisi, riwayat jabatan, dan absensi.",
               status: TaskStatus.DONE,
               priority: TaskPriority.HIGH,
@@ -321,7 +330,7 @@ async function main() {
             {
               title: "Export Rekap Absensi Bulanan",
               description: "Menyediakan endpoint download laporan kehadiran pegawai dalam format CSV/PDF.",
-              status: TaskStatus.REVIEW,
+              status: TaskStatus.IN_PROGRESS,
               priority: TaskPriority.LOW,
               assigneeId: member1.id,
               dueDate: daysFromNow(13),
@@ -333,6 +342,7 @@ async function main() {
           tasks: [
             {
               title: "Buat Layout Sidebar & Navbar Admin",
+              result: "Sudah selesai dan diuji. Hasilnya: https://example.com/hasil/6",
               description: "Menyiapkan kerangka navigasi responsif untuk dashboard kepegawaian.",
               status: TaskStatus.DONE,
               priority: TaskPriority.MEDIUM,
@@ -361,6 +371,8 @@ async function main() {
     },
     {
       title: "Project Game",
+      description:
+        "Game platformer 2D dengan karakter dan level buatan tim.\n\nArahan:\n1. Gaya gambar cerah dan ramah anak\n2. Uji kontrol keyboard di setiap level\n\nReferensi:\n- Game design document: https://example.com/game/gdd\n- Papan referensi visual: https://example.com/game/referensi",
       ownerId: member1.id,
       memberIds: [member1.id, member2.id],
       categories: [
@@ -369,6 +381,7 @@ async function main() {
           tasks: [
             {
               title: "Desain Konsep Karakter Utama",
+              result: "Sudah selesai dan diuji. Hasilnya: https://example.com/hasil/7",
               description: "Membuat sketsa dan color palette untuk karakter pemain dan NPC.",
               status: TaskStatus.DONE,
               priority: TaskPriority.HIGH,
@@ -398,6 +411,7 @@ async function main() {
           tasks: [
             {
               title: "Setup Game Loop & Input Controller",
+              result: "Sudah selesai dan diuji. Hasilnya: https://example.com/hasil/8",
               description: "Mengatur pergerakan karakter menggunakan keyboard dan deteksi tombol lompat.",
               status: TaskStatus.DONE,
               priority: TaskPriority.HIGH,
@@ -408,7 +422,7 @@ async function main() {
               title: "Implementasi Collision Detection",
               description: "Menangani tabrakan karakter dengan platform, koin, dan musuh.",
               status: TaskStatus.IN_PROGRESS,
-              priority: TaskPriority.URGENT,
+              priority: TaskPriority.HIGH,
               assigneeId: member1.id,
               dueDate: daysFromNow(6),
             },
@@ -446,6 +460,7 @@ async function main() {
     const project = await prisma.project.create({
       data: {
         title: projData.title,
+        description: projData.description,
         ownerId: projData.ownerId,
       },
     });
@@ -485,6 +500,7 @@ async function main() {
             assigneeId: taskData.assigneeId,
             title: taskData.title,
             description: taskData.description,
+            result: "result" in taskData ? taskData.result : null,
             status: taskData.status,
             priority: taskData.priority,
             dueDate: taskData.dueDate,

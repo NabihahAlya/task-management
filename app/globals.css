@@ -87,6 +87,7 @@ html {
     @apply px-5 py-2.5;
     @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange;
     @apply disabled:cursor-not-allowed disabled:opacity-50;
+    @apply enabled:active:scale-95;
   }
   .btn-sm { @apply px-3.5 py-1.5 text-xs rounded-lg; }
   .btn-lg { @apply px-6 py-3.5 text-base rounded-2xl; }
@@ -95,7 +96,7 @@ html {
   .btn-primary { @apply bg-brand-orange text-white shadow-sm hover:bg-brand-orange-dark; }
   .btn-secondary { @apply bg-brand-amber text-white shadow-sm hover:bg-amber-600; }
   .btn-soft { @apply bg-brand-orange-light text-brand-orange-dark hover:bg-orange-200/70; }
-  .btn-outline { @apply border-orange-200 bg-white text-brand-dark hover:bg-brand-yellow-light/60; }
+  .btn-outline { @apply border-orange-300 bg-white text-brand-dark hover:bg-brand-yellow-light/60; }
   .btn-danger { @apply bg-red-600 text-white shadow-sm hover:bg-red-700; }
   .btn-danger-soft { @apply border-red-200/50 bg-red-50 text-red-600 hover:bg-red-100; }
 
@@ -104,13 +105,19 @@ html {
   .heading-sub { @apply text-base font-semibold leading-snug text-brand-dark; }
 
   .card {
-    @apply bg-white border border-orange-100 rounded-2xl shadow-xs p-5;
+    @apply bg-white border-[1.5px] border-orange-200 rounded-2xl shadow-xs p-5;
   }
   .input-field {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-brand-dark placeholder:text-slate-400 transition;
+    @apply w-full rounded-xl border-[1.5px] border-slate-300 bg-white px-4 py-2.5 text-sm text-brand-dark placeholder:text-slate-400 transition;
     @apply focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/20;
     @apply disabled:bg-slate-100 disabled:cursor-not-allowed;
   }
+
+  .data-table { @apply w-full body-text text-left; }
+  .data-table thead { @apply bg-brand-orange-light/50 text-slate-600; }
+  .data-table th { @apply px-4 py-3 font-bold; }
+  .data-table td { @apply px-4 py-3; }
+  .data-table tbody tr { @apply border-t border-orange-100 transition-colors hover:bg-brand-yellow-light/30; }
 
   .badge {
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
@@ -173,6 +180,35 @@ body {
     height: max(100%, 2.75rem);
     transform: translate(-50%, -50%);
   }
+}
+
+/* Animasi halus di halaman aplikasi. Fill "backwards" supaya tidak ada transform tersisa (sticky tetap jalan). */
+@media (prefers-reduced-motion: no-preference) {
+  .app-main > *,
+  .anim-in,
+  .stagger > *,
+  .data-table tbody tr { animation: rise 0.4s ease-out backwards; }
+  .app-main > :nth-child(2),
+  .stagger > :nth-child(2),
+  .data-table tbody tr:nth-child(2) { animation-delay: 0.06s; }
+  .app-main > :nth-child(3),
+  .stagger > :nth-child(3),
+  .data-table tbody tr:nth-child(3) { animation-delay: 0.12s; }
+  .app-main > :nth-child(n + 4),
+  .stagger > :nth-child(n + 4),
+  .data-table tbody tr:nth-child(n + 4) { animation-delay: 0.18s; }
+  .anim-grow { animation: grow 0.7s ease-out backwards; }
+  dialog[open],
+  details[open] > :not(summary) { animation: pop 0.18s ease-out backwards; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes grow {
+  from { width: 0; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.96); }
 }
 
 /* Cegah background biru dari autofill browser */
