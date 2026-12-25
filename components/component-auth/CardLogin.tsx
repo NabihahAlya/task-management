@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Eye, EyeOff, type LucideIcon } from "lucide-react";
+import { CircleAlert, Eye, EyeOff, type LucideIcon } from "lucide-react";
 
 export type AuthMode = "login" | "register" | "forgot";
 
@@ -66,26 +66,34 @@ export default function CardLogin({ children, mode, setMode, leftTitle, leftSubt
 
 interface InputFieldProps {
   label: string;
+  name: string;
   icon: LucideIcon;
   type?: string;
   placeholder?: string;
+  autoComplete?: string;
+  error?: string;
 }
 
-export function InputField({ label, icon: Icon, type = "text", placeholder }: InputFieldProps) {
+export function InputField({ label, name, icon: Icon, type = "text", placeholder, autoComplete, error }: InputFieldProps) {
+  const errorId = `${name}-error`;
   const [visible, setVisible] = useState(false);
   const isPassword = type === "password";
   const EyeIcon = visible ? EyeOff : Eye;
 
   return (
+    <div className="space-y-1">
     <label className="block space-y-1">
       <span className="block body-sm font-bold text-stone-700 uppercase tracking-wider">{label}</span>
       <span className="relative block">
         <Icon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-stone-400" />
         <input
+          name={name}
           type={isPassword && visible ? "text" : type}
           placeholder={placeholder}
-          autoComplete={isPassword ? "new-password" : "off"}
-          className={`w-full pl-12 ${isPassword ? "pr-12" : "pr-4"} py-3.5 bg-red-50/50 border border-stone-200/60 rounded-3xl body-lg text-stone-700 outline-none focus:ring-2 focus:ring-brand-orange-light/50 transition-all`}
+          autoComplete={autoComplete ?? (isPassword ? "new-password" : "off")}
+          aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
+          className={`w-full pl-12 ${isPassword ? "pr-12" : "pr-4"} py-3.5 bg-red-50/50 border ${error ? "border-red-400" : "border-stone-200/60"} rounded-3xl body-lg text-stone-700 outline-none focus:ring-2 focus:ring-brand-orange-light/50 transition-all`}
         />
         {isPassword && (
           <button type="button" onClick={() => setVisible(!visible)} className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600">
@@ -94,5 +102,17 @@ export function InputField({ label, icon: Icon, type = "text", placeholder }: In
         )}
       </span>
     </label>
+      <FieldError id={errorId} message={error} />
+    </div>
+  );
+}
+
+export function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="flex items-start gap-1.5 px-2 body-sm font-medium text-red-600">
+      <CircleAlert className="size-3.5 shrink-0 mt-px" />
+      {message}
+    </p>
   );
 }

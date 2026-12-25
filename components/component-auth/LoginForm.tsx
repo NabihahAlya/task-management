@@ -1,17 +1,23 @@
+"use client";
+
 import { Mail, Lock } from "lucide-react";
+import { loginSchema } from "@/lib/validation/auth";
 import { InputField } from "./CardLogin";
 import GoogleLoginButton from "./GoogleLoginButton";
 import GithubLoginButton from "./GithubLoginButton";
+import { useAuthForm } from "../../app/hooks/useAuthForm";
 
 export default function LoginForm({ onForgot }: { onForgot: () => void }) {
+  const { errors, loading, formProps } = useAuthForm(loginSchema, "/api/auth/login");
+
   return (
-    <div className="space-y-4">
-      <InputField label="Email" icon={Mail} type="email" placeholder="Masukkan email anda" />
-      <InputField label="Password" icon={Lock} type="password" placeholder="••••••••" />
+    <form {...formProps} className="space-y-4">
+      <InputField label="Email" name="email" icon={Mail} type="email" placeholder="Masukkan email anda" autoComplete="email" error={errors.email?.[0]} />
+      <InputField label="Password" name="password" icon={Lock} type="password" placeholder="••••••••" autoComplete="current-password" error={errors.password?.[0]} />
 
       <div className="flex items-center justify-between pt-1 px-1">
         <label className="flex items-center gap-2 cursor-pointer select-none">
-          <input type="checkbox" className="w-4 h-4 accent-brand-navy" />
+          <input type="checkbox" name="rememberMe" className="w-4 h-4 accent-brand-navy" />
           <span className="body-text font-bold text-brand-orange-dark tracking-wider">Ingat Saya</span>
         </label>
         <button type="button" onClick={onForgot} className="body-text font-bold text-brand-orange-dark hover:underline">
@@ -19,7 +25,9 @@ export default function LoginForm({ onForgot }: { onForgot: () => void }) {
         </button>
       </div>
 
-      <button type="button" className="btn btn-primary btn-lg btn-pill w-full mt-2">Masuk</button>
+      <button type="submit" disabled={loading} className="btn btn-primary btn-lg btn-pill w-full mt-2">
+        Masuk
+      </button>
 
       <div className="flex items-center my-4">
         <div className="flex-1 h-px bg-stone-200" />
@@ -31,6 +39,7 @@ export default function LoginForm({ onForgot }: { onForgot: () => void }) {
         <GoogleLoginButton />
         <GithubLoginButton />
       </div>
-    </div>
+    </form>
   );
 }
+

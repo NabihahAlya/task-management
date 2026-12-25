@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import CardLogin, { type AuthMode } from "@/components/component-login/CardLogin";
-import LoginForm from "@/components/component-login/LoginForm";
-import RegisterForm from "@/components/component-login/RegisterForm";
-import ResetForm from "@/components/component-login/ResetForm";
-
-
+import CardLogin, { type AuthMode } from "@/components/component-auth/CardLogin";
+import LoginForm from "@/components/component-auth/LoginForm";
+import RegisterForm from "@/components/component-auth/RegisterForm";
+import ResetForm from "@/components/component-auth/ResetForm";
 
 const content = {
   login: {
@@ -44,15 +42,20 @@ export default function AuthPage() {
         {mode === "login" && (
           <p className="text-center mt-4 body-text text-stone-600">
             Belum punya akun?{" "}
-            <button type="button" onClick={() => setMode("register")} className={linkClass}>Daftar sekarang</button>
+            <button type="button" onClick={() => setMode("register")} className={linkClass}>
+              Daftar sekarang
+            </button>
           </p>
         )}
         {mode === "forgot" && (
           <p className="text-center mt-4 body-text">
-            <button type="button" onClick={() => setMode("login")} className={linkClass}>Kembali ke Halaman Login</button>
+            <button type="button" onClick={() => setMode("login")} className={linkClass}>
+              Kembali ke Halaman Login
+            </button>
           </p>
         )}
       </CardLogin>
     </main>
   );
 }
+
