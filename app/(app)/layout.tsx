@@ -1,23 +1,16 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
 import MainLayout from "@/components/component-layout/MainLayout";
 import { AppStoreProvider } from "@/components/component-shared/DummyDataStore";
+import { requireUser } from "@/lib/services/session";
 import Loading from "./loading";
 
 // Semua halaman di dalam (app) wajib login
 async function Protected({ children }: { children: React.ReactNode }) {
-  const session = await auth();
-  if (!session) redirect("/");
-
-  const account = {
-    name: session.user?.name ?? session.user?.email ?? "Pengguna",
-    email: session.user?.email ?? "",
-    image: session.user?.image ?? null,
-  };
+  const user = await requireUser();
+  const account = { name: user.name, email: user.email, image: user.image };
 
   return (
-    <AppStoreProvider account={account}>
+    <AppStoreProvider account={account} role={user.role}>
       <MainLayout account={account}>{children}</MainLayout>
     </AppStoreProvider>
   );
@@ -25,7 +18,7 @@ async function Protected({ children }: { children: React.ReactNode }) {
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<div className="page-container max-w-none"><Loading /></div>}>
       <Protected>{children}</Protected>
     </Suspense>
   );

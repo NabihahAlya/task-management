@@ -15,7 +15,6 @@ export interface Log { id: string; projectId: string; userId: string; action: st
 
 export const statusLabel: Record<TaskStatus, string> = { TODO: "To Do", IN_PROGRESS: "In Progress", DONE: "Done" };
 export const priorityLabel: Record<TaskPriority, string> = { LOW: "Low", MEDIUM: "Medium", HIGH: "High" };
-export const roleLabel: Record<Role, string> = { ADMIN: "Admin", MEMBER: "Member" };
 export const statuses = Object.keys(statusLabel) as TaskStatus[];
 export const priorities = Object.keys(priorityLabel) as TaskPriority[];
 

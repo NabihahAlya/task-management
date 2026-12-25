@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Info } from "lucide-react";
 
 type ToastType = "error" | "success" | "info";
 
@@ -17,7 +17,8 @@ const styles = {
   info: { icon: Info, bar: "bg-brand-orange", badge: "bg-brand-orange-light text-brand-orange-dark" },
 };
 
-const DURATION = 6000;
+// Pesan error dibiarkan sedikit lebih lama supaya sempat dibaca
+const DURATION = { success: 3000, info: 3000, error: 5000 };
 
 const ToastContext = createContext<((options: ToastOptions) => void) | null>(null);
 
@@ -29,19 +30,17 @@ export function useToast() {
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<(ToastOptions & { id: number }) | null>(null);
-  const [paused, setPaused] = useState(false);
 
   // Toast baru menggantikan yang lama supaya tidak menumpuk
   const showToast = useCallback((options: ToastOptions) => {
-    setPaused(false);
     setToast({ ...options, id: Date.now() });
   }, []);
 
   useEffect(() => {
-    if (!toast || paused) return;
-    const timer = setTimeout(() => setToast(null), DURATION);
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), DURATION[toast.type ?? "error"]);
     return () => clearTimeout(timer);
-  }, [toast, paused]);
+  }, [toast]);
 
   const { icon: Icon, bar, badge } = styles[toast?.type ?? "error"];
 
@@ -52,9 +51,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toast && (
           <div
             key={toast.id}
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            className="pointer-events-auto relative flex gap-3 overflow-hidden rounded-2xl border border-orange-100 bg-white p-4 pl-5 shadow-xl animate-fade-in motion-reduce:animate-none"
+            className="relative flex gap-3 overflow-hidden rounded-2xl border border-orange-100 bg-white p-4 pl-5 shadow-xl animate-fade-in motion-reduce:animate-none"
           >
             <span className={`absolute inset-y-0 left-0 w-1.5 ${bar}`} />
             <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${badge}`}>
@@ -70,9 +67,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 </ul>
               )}
             </div>
-            <button type="button" aria-label="Tutup notifikasi" onClick={() => setToast(null)} className="self-start text-stone-400 hover:text-stone-600">
-              <X className="size-4" />
-            </button>
           </div>
         )}
       </div>

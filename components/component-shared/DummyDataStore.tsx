@@ -12,9 +12,9 @@ export interface Account { name: string; email: string; image: string | null }
 
 const newId = () => crypto.randomUUID().slice(0, 8);
 
-function useStore(account: Account) {
+// role berasal dari akun yang login (database); datanya sendiri masih dummy
+function useStore(account: Account, role: Role) {
   const toast = useToast();
-  const [role, setRole] = useState<Role>("MEMBER");
   // Disimpan di sini supaya pilihan tampilan tetap saat pindah halaman
   const [projectView, setProjectView] = useState<"card" | "table">("card");
   const [allUsers, setUsers] = useState(mock.initialUsers);
@@ -42,7 +42,7 @@ function useStore(account: Account) {
   };
 
   return {
-    role, setRole, projectView, setProjectView, meId, users, categories, comments, attachments, userName,
+    role, projectView, setProjectView, meId, users, categories, comments, attachments, userName,
     projects: visibleProjects,
     tasks: tasks.filter((t) => visibleIds.has(t.projectId)),
     logs: logs.filter((l) => visibleIds.has(l.projectId)),
@@ -150,8 +150,8 @@ function useStore(account: Account) {
 
 const StoreContext = createContext<ReturnType<typeof useStore> | null>(null);
 
-export function AppStoreProvider({ account, children }: { account: Account; children: React.ReactNode }) {
-  return <StoreContext.Provider value={useStore(account)}>{children}</StoreContext.Provider>;
+export function AppStoreProvider({ account, role, children }: { account: Account; role: Role; children: React.ReactNode }) {
+  return <StoreContext.Provider value={useStore(account, role)}>{children}</StoreContext.Provider>;
 }
 
 export function useApp() {

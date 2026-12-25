@@ -35,17 +35,17 @@ export default function TaskForm({ task, projectId, onDone }: { task?: Task; pro
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <FormField label="Judul task" error={errors.title?.[0]}>
-        <input name="title" defaultValue={task?.title} placeholder="Contoh: Desain halaman beranda" className="input-field" />
+        <input type="text" name="title" defaultValue={task?.title} placeholder="Contoh: Desain halaman beranda" className="input-field" />
       </FormField>
       <FormField label="Deskripsi" error={errors.description?.[0]}>
-        <textarea name="description" rows={3} defaultValue={task?.description} className="input-field" />
+        <textarea name="description" rows={3} defaultValue={task?.description} placeholder="Jelaskan langkah pengerjaan dan hasil yang diserahkan..." className="input-field" />
       </FormField>
       <input type="hidden" name="projectId" value={projectId} />
       <div className="grid sm:grid-cols-2 gap-4">
         <FormField label="Kategori" error={errors.category?.[0]}>
           {newCategory ? (
             <span className="flex gap-2">
-              <input autoFocus name="category" placeholder="Nama kategori baru" className="input-field min-w-0" />
+              <input autoFocus type="text" name="category" placeholder="Nama kategori baru" className="input-field min-w-0" />
               <button type="button" onClick={() => setNewCategory(false)} className="btn btn-outline btn-sm">Batal</button>
             </span>
           ) : (

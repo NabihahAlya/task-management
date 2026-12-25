@@ -22,7 +22,7 @@ export default function ProjectForm({ project, onDone }: { project?: Project; on
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <FormField label="Nama project" error={errors.title?.[0]}>
-        <input name="title" defaultValue={project?.title} placeholder="Contoh: Website Toko Online" className="input-field" />
+        <input type="text" name="title" defaultValue={project?.title} placeholder="Contoh: Website Toko Online" className="input-field" />
       </FormField>
       <FormField label="Deskripsi / arahan (opsional)" error={errors.description?.[0]}>
         <textarea name="description" rows={5} defaultValue={project?.description} placeholder="Tujuan project dan arahan untuk anggota..." className="input-field" />

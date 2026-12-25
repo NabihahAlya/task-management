@@ -7,8 +7,7 @@ export async function POST(request: Request) {
   if (response) return response;
 
   try {
-    // Auth.js memanggil authorize() lalu memasang cookie sesi
-    await signIn("credentials", { email: data.email, password: data.password, redirect: false });
+    await signIn("credentials", { email: data.email, password: data.password, rememberMe: data.rememberMe, redirect: false });
   } catch (error) {
     if (error instanceof AuthError && error.type === "CredentialsSignin") {
       return Response.json({ message: "Email atau password salah" }, { status: 401 });

@@ -14,8 +14,8 @@ export default function LoginForm({ onForgot }: { onForgot: () => void }) {
 
   return (
     <form {...formProps} className="space-y-4">
-      <InputField label="Email" name="email" icon={Mail} type="email" placeholder="Masukkan email anda" autoComplete="email" error={errors.email?.[0]} />
-      <InputField label="Password" name="password" icon={Lock} type="password" placeholder="••••••••" autoComplete="current-password" error={errors.password?.[0]} />
+      <InputField label="Email" name="email" icon={Mail} type="email" placeholder="Masukkan email anda" error={errors.email?.[0]} />
+      <InputField label="Password" name="password" icon={Lock} type="password" placeholder="••••••••" error={errors.password?.[0]} />
 
       <div className="flex items-center justify-between pt-1 px-1">
         <label className="flex items-center gap-2 cursor-pointer select-none">

@@ -5,8 +5,8 @@ import { registerSchema } from "@/lib/validation/auth";
 import { FieldError, InputField } from "./CardLogin";
 import { useAuthForm } from "../../app/hooks/useAuthForm";
 
-export default function RegisterForm() {
-  const { errors, loading, formProps } = useAuthForm(registerSchema, "/api/auth/register");
+export default function RegisterForm({ onRegistered }: { onRegistered: () => void }) {
+  const { errors, loading, formProps } = useAuthForm(registerSchema, "/api/auth/register", onRegistered);
 
   return (
     <form {...formProps} className="space-y-4">

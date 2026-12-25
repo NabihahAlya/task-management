@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
+import nodemailer from "nodemailer";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { RegisterInput } from "@/lib/validation/auth";
@@ -48,6 +49,22 @@ export async function registerUser({ name, email, phone, password }: RegisterInp
   }
 }
 
+/** Sidik jari password untuk disimpan di sesi. null jika user sudah tidak ada atau dihapus. */
+export async function getPasswordStamp(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { password: true, deletedAt: true } });
+  if (!user || user.deletedAt) return null;
+
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) throw new Error("AUTH_SECRET belum diisi");
+  return createHmac("sha256", secret).update(`session:${user.password ?? ""}`).digest("base64url");
+}
+
+/** User baru dari Google/GitHub diberi role MEMBER, sama seperti pendaftaran biasa. */
+export async function assignMemberRole(userId: string) {
+  const role = await prisma.role.findUnique({ where: { name: "MEMBER" }, select: { id: true } });
+  await prisma.user.update({ where: { id: userId }, data: { roleId: role?.id } });
+}
+
 // Token reset: userId.kedaluwarsa.tandaTangan
 // Hash password lama ikut ditandatangani, jadi token otomatis hangus setelah password diganti.
 function sign(userId: string, expires: number, passwordHash: string | null) {
@@ -72,13 +89,27 @@ export async function requestPasswordReset(email: string) {
   await sendResetLink(email, `${baseUrl}/reset-password?token=${token}`);
 }
 
-// TODO: ganti dengan layanan email (mis. Resend atau Nodemailer)
+// Kirim lewat SMTP Gmail. SMTP_PASS adalah App Password Google, bukan password Gmail biasa.
 async function sendResetLink(email: string, link: string) {
-  if (process.env.NODE_ENV === "production") {
-    console.warn("Layanan email belum diatur, tautan reset tidak terkirim");
+  const user = process.env.SMTP_USER;
+  // Google menampilkan App Password berspasi, jadi spasinya dibuang
+  const pass = process.env.SMTP_PASS?.replace(/\s/g, "");
+
+  if (!user || !pass) {
+    if (process.env.NODE_ENV === "production") console.warn("SMTP_USER / SMTP_PASS belum diisi, email reset tidak terkirim");
+    else console.log(`\n[DEV] Tautan reset password untuk ${email}:\n${link}\n`);
     return;
   }
-  console.log(`\n[DEV] Tautan reset password untuk ${email}:\n${link}\n`);
+
+  await nodemailer.createTransport({ service: "gmail", auth: { user, pass } }).sendMail({
+    from: `"TaskManagement" <${user}>`,
+    to: email,
+    subject: "Reset password TaskManagement",
+    text: `Buka tautan berikut untuk membuat password baru (berlaku ${RESET_TOKEN_MINUTES} menit):\n${link}\n\nAbaikan email ini kalau Anda tidak memintanya.`,
+    html: `<p>Klik tombol di bawah untuk membuat password baru. Tautan berlaku ${RESET_TOKEN_MINUTES} menit.</p>
+<p><a href="${link}" style="display:inline-block;background:#f97316;color:#fff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:bold">Buat password baru</a></p>
+<p>Abaikan email ini kalau Anda tidak memintanya.</p>`,
+  });
 }
 
 /** Ganti password memakai token. Mengembalikan false jika token tidak sah atau kedaluwarsa. */
