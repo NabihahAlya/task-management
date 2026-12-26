@@ -2,5 +2,5 @@
 import { signOut } from "next-auth/react"
 
 export default function SignOutButton() {
-  return <button type="button" onClick={() => signOut()} className="btn btn-outline btn-sm">Sign Out</button>
+  return <button type="button" onClick={() => signOut({ redirectTo: "/login" })} className="btn btn-outline btn-sm">Sign Out</button>
 }

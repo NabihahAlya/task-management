@@ -33,8 +33,15 @@ const linkClass = "font-bold text-brand-navy hover:underline";
 export default function AuthPage() {
   const [mode, setMode] = useState<AuthMode>("login");
   const showToast = useToast();
+  const [invitedEmail, setInvitedEmail] = useState("");
 
-  // Auth.js mengembalikan kegagalan login Google/GitHub lewat ?error=...
+  useEffect(() => {
+    const email = new URLSearchParams(window.location.search).get("email");
+    if (!email) return;
+    const timer = setTimeout(() => setInvitedEmail(email));
+    return () => clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     const error = new URLSearchParams(window.location.search).get("error");
     if (!error) return;
@@ -48,8 +55,8 @@ export default function AuthPage() {
   return (
     <main className="w-full min-h-screen bg-linear-to-br from-brand-orange-light/30 to-brand-yellow-light/40 flex items-center justify-center p-4 sm:p-6">
       <CardLogin mode={mode} setMode={setMode} {...content[mode]}>
-        {mode === "login" && <LoginForm onForgot={() => setMode("forgot")} />}
-        {mode === "register" && <RegisterForm onRegistered={() => setMode("login")} />}
+        {mode === "login" && <LoginForm defaultEmail={invitedEmail} onForgot={() => setMode("forgot")} />}
+        {mode === "register" && <RegisterForm defaultEmail={invitedEmail} onRegistered={() => setMode("login")} />}
         {mode === "forgot" && <ResetForm />}
 
         {mode === "login" && (

@@ -8,13 +8,13 @@ import GoogleLoginButton from "./GoogleLoginButton";
 import GithubLoginButton from "./GithubLoginButton";
 import { useAuthForm } from "../../app/hooks/useAuthForm";
 
-export default function LoginForm({ onForgot }: { onForgot: () => void }) {
+export default function LoginForm({ defaultEmail, onForgot }: { defaultEmail?: string; onForgot: () => void }) {
   const router = useRouter();
   const { errors, loading, formProps } = useAuthForm(loginSchema, "/api/auth/login", () => router.push("/dashboard"));
 
   return (
     <form {...formProps} className="space-y-4">
-      <InputField label="Email" name="email" icon={Mail} type="email" placeholder="Masukkan email anda" error={errors.email?.[0]} />
+      <InputField label="Email" name="email" defaultValue={defaultEmail} icon={Mail} type="email" placeholder="Masukkan email anda" error={errors.email?.[0]} />
       <InputField label="Password" name="password" icon={Lock} type="password" placeholder="••••••••" error={errors.password?.[0]} />
 
       <div className="flex items-center justify-between pt-1 px-1">

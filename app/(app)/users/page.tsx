@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import UserTable from "@/components/component-users/UserTable";
 import { requireAdmin } from "@/lib/services/session";
+import { getUsers } from "@/lib/services/user";
 import Loading from "../loading";
 
 async function Content() {
-  await requireAdmin();
-  return <UserTable />;
+  const admin = await requireAdmin();
+  return <UserTable users={await getUsers()} meId={admin.id} />;
 }
 
-// Suspense: kerangka loading langsung tampil saat menu diklik, sementara role dicek di server
 export default function Page() {
   return (
     <Suspense fallback={<Loading />}>

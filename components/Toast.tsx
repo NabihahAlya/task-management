@@ -17,7 +17,6 @@ const styles = {
   info: { icon: Info, bar: "bg-brand-orange", badge: "bg-brand-orange-light text-brand-orange-dark" },
 };
 
-// Pesan error dibiarkan sedikit lebih lama supaya sempat dibaca
 const DURATION = { success: 3000, info: 3000, error: 5000 };
 
 const ToastContext = createContext<((options: ToastOptions) => void) | null>(null);
@@ -51,7 +50,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toast && (
           <div
             key={toast.id}
-            className="relative flex gap-3 overflow-hidden rounded-2xl border border-orange-100 bg-white p-4 pl-5 shadow-xl animate-fade-in motion-reduce:animate-none"
+            className="relative flex items-center gap-3 overflow-hidden rounded-2xl border border-orange-100 bg-white p-4 pl-5 shadow-xl animate-fade-in motion-reduce:animate-none"
           >
             <span className={`absolute inset-y-0 left-0 w-1.5 ${bar}`} />
             <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${badge}`}>

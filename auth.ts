@@ -4,7 +4,7 @@ import Credentials from "next-auth/providers/credentials"
 import GitHub from "next-auth/providers/github"
 import Google from "next-auth/providers/google"
 import { prisma } from "@/lib/prisma"
-import { assignMemberRole, getPasswordStamp, verifyCredentials } from "@/lib/services/auth"
+import { acceptInvitations, assignMemberRole, getPasswordStamp, verifyCredentials } from "@/lib/services/auth"
 import { loginSchema } from "@/lib/validation/auth"
 
 const DAY = 24 * 60 * 60
@@ -25,6 +25,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   events: {
     async createUser({ user }) {
       if (user.id) await assignMemberRole(user.id)
+      if (user.id && user.email) await acceptInvitations(user.id, user.email)
     },
   },
   callbacks: {

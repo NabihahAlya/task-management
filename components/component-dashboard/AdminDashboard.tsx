@@ -1,13 +1,11 @@
-"use client";
-
 import Link from "next/link";
-import { useApp } from "@/components/component-shared/DummyDataStore";
+import type { getDashboard } from "@/lib/services/project";
 import EmptyState from "@/components/component-shared/EmptyState";
 import { formatDate } from "@/lib/format-date";
 import PageHeader from "@/components/component-shared/PageHeader";
 import ProgressBar from "@/components/component-shared/ProgressBar";
 import { PriorityBadge, StatusBadge } from "@/components/component-shared/TaskBadges";
-import { priorities, priorityLabel, statuses, statusLabel, TODAY } from "@/lib/mock-data";
+import { priorities, priorityLabel, statuses, statusLabel } from "@/lib/validation/project";
 
 function BarChart({ title, data }: { title: string; data: { label: string; value: number }[] }) {
   const max = Math.max(1, ...data.map((d) => d.value));
@@ -29,13 +27,11 @@ function BarChart({ title, data }: { title: string; data: { label: string; value
   );
 }
 
-export default function AdminDashboard() {
-  const { projects, tasks } = useApp();
+export default function AdminDashboard({ projects, tasks }: Awaited<ReturnType<typeof getDashboard>>) {
   const done = tasks.filter((t) => t.status === "DONE").length;
-  const late = tasks.filter((t) => t.status !== "DONE" && t.dueDate < TODAY).length;
+  const late = tasks.filter((t) => t.late).length;
   const upcoming = tasks
-    .filter((t) => t.status !== "DONE")
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .filter((t) => t.status !== "DONE" && t.dueDate)
     .slice(0, 5);
 
   const stats = [
@@ -67,19 +63,15 @@ export default function AdminDashboard() {
         <section className="card">
           <h2 className="heading-sub mb-4">Progres project</h2>
           <ul className="space-y-4">
-            {projects.map((p) => {
-              const list = tasks.filter((t) => t.projectId === p.id);
-              const percent = list.length ? Math.round((list.filter((t) => t.status === "DONE").length / list.length) * 100) : 0;
-              return (
-                <li key={p.id} className="space-y-1">
-                  <div className="flex justify-between body-text">
-                    <Link href={`/projects/${p.id}`} className="font-semibold text-brand-navy hover:underline">{p.title}</Link>
-                    <span className="text-slate-500">{percent}%</span>
-                  </div>
-                  <ProgressBar value={percent} label={p.title} />
-                </li>
-              );
-            })}
+            {projects.map((p) => (
+              <li key={p.id} className="space-y-1">
+                <div className="flex justify-between body-text">
+                  <Link href={`/projects/${p.id}`} className="font-semibold text-brand-navy hover:underline">{p.title}</Link>
+                  <span className="text-slate-500">{p.percent}%</span>
+                </div>
+                <ProgressBar value={p.percent} label={p.title} />
+              </li>
+            ))}
           </ul>
         </section>
 
@@ -93,8 +85,8 @@ export default function AdminDashboard() {
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <div>
                     <Link href={`/projects/${t.projectId}`} className="body-text font-semibold text-brand-dark hover:underline">{t.title}</Link>
-                    <p className={`body-sm ${t.dueDate < TODAY ? "text-red-600 font-semibold" : "text-slate-500"}`}>
-                      {projects.find((p) => p.id === t.projectId)?.title} · {formatDate(t.dueDate)}{t.dueDate < TODAY && " · Terlambat"}
+                    <p className={`body-sm ${t.late ? "text-red-600 font-semibold" : "text-slate-500"}`}>
+                      {t.projectTitle} · {formatDate(t.dueDate)}{t.late && " · Terlambat"}
                     </p>
                   </div>
                   <span className="flex gap-1.5"><PriorityBadge priority={t.priority} /><StatusBadge status={t.status} /></span>

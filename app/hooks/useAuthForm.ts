@@ -55,6 +55,6 @@ export function useAuthForm(schema: z.ZodType, endpoint: string, onSuccess?: () 
     if (errors[name]) setErrors({ ...errors, [name]: undefined });
   }
 
-  return { errors, loading, formProps: { onSubmit, onInput, noValidate: true } };
+  return { errors, loading, formProps: { method: "post", onSubmit, onInput, noValidate: true } };
 }
 

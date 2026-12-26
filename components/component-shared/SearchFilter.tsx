@@ -16,7 +16,7 @@ export default function SearchFilter({ value, onChange, placeholder, activeFilte
   const ref = useDismissableMenu();
 
   return (
-    <div className="relative flex-1 min-w-52">
+    <div className="relative flex-1 min-w-0">
       <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-brand-orange" />
       <input type="search" aria-label={placeholder} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="input-field pl-10 pr-14 py-3" />
       <details ref={ref} className="absolute right-1.5 top-1/2 -translate-y-1/2">

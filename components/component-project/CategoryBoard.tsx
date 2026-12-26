@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ChevronDown, ChevronRight, Pencil, Trash2 } from "lucide-react";
-import { statuses, statusLabel, TODAY, type Category, type Task, type TaskStatus } from "@/lib/mock-data";
+import { statuses, statusLabel, type TaskStatus } from "@/lib/validation/project";
+import type { TaskItem as Task } from "@/lib/services/project";
 import TaskCard from "@/components/component-task/TaskCard";
-import { useApp } from "@/components/component-shared/DummyDataStore";
+import useApi from "@/app/hooks/useApi";
+import { useDialog } from "@/components/component-shared/Dialog";
 
 export type SortBy = "priority" | "date";
 
@@ -16,6 +18,19 @@ const columnClass: Record<TaskStatus, string> = {
   DONE: "bg-emerald-50 border-emerald-500",
 };
 
+const MOBILE = "(max-width: 767px)";
+function useIsMobile() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const media = window.matchMedia(MOBILE);
+      media.addEventListener("change", onChange);
+      return () => media.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(MOBILE).matches,
+    () => false,
+  );
+}
+
 function sortTasks(tasks: Task[], status: TaskStatus, sortBy: SortBy) {
   return [...tasks].sort((a, b) => {
     if (status === "DONE") return b.dueDate.localeCompare(a.dueDate);
@@ -25,13 +40,13 @@ function sortTasks(tasks: Task[], status: TaskStatus, sortBy: SortBy) {
   });
 }
 
-function Column({ status, tasks, onEdit }: { status: TaskStatus; tasks: Task[]; onEdit: (task: Task) => void }) {
+function Column({ status, tasks, active, onEdit }: { status: TaskStatus; tasks: Task[]; active: boolean; onEdit: (task: Task) => void }) {
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? tasks : tasks.slice(0, LIMIT);
 
   return (
-    <div className={`rounded-xl border-t-4 p-2.5 space-y-2.5 ${columnClass[status]}`}>
-      <h3 className="flex items-center justify-between px-1 body-text font-bold text-brand-dark">
+    <div className={`${active ? "" : "max-md:hidden"} rounded-xl border-t-4 p-2.5 space-y-2.5 ${columnClass[status]}`}>
+      <h3 className="max-md:hidden flex items-center justify-between px-1 body-text font-bold text-brand-dark">
         {statusLabel[status]}
         <span className="rounded-full bg-white px-2 body-sm text-slate-500">{tasks.length}</span>
       </h3>
@@ -47,25 +62,33 @@ function Column({ status, tasks, onEdit }: { status: TaskStatus; tasks: Task[]; 
 }
 
 interface Props {
-  category: Category;
+  category: { id: string; name: string };
+  projectId: string;
   all: Task[];
   visible: Task[];
   status: string;
   sortBy: SortBy;
   forceOpen: boolean;
   manage: boolean;
+  first: boolean;
   onEdit: (task: Task) => void;
 }
 
-export default function CategoryBoard({ category, all, visible, status, sortBy, forceOpen, manage, onEdit }: Props) {
-  const { renameCategory, deleteCategory } = useApp();
+export default function CategoryBoard({ category, projectId, all, visible, status, sortBy, forceOpen, manage, first, onEdit }: Props) {
+  const send = useApi();
+  const { confirm, prompt } = useDialog();
+  const url = `/api/projects/${projectId}`;
   const done = all.filter((t) => t.status === "DONE").length;
   const unfinished = all.filter((t) => t.status !== "DONE");
   const high = unfinished.filter((t) => t.priority === "HIGH").length;
-  const late = unfinished.filter((t) => t.dueDate < TODAY).length;
+  const late = unfinished.filter((t) => t.late).length;
 
   const [toggled, setToggled] = useState<boolean | null>(null);
-  const open = forceOpen || (toggled ?? unfinished.length > 0);
+  const mobile = useIsMobile();
+  const open = forceOpen || (toggled ?? (unfinished.length > 0 && (!mobile || first)));
+  const shownStatuses = statuses.filter((s) => !status || s === status);
+  const [picked, setPicked] = useState<TaskStatus | null>(null);
+  const tab = picked && shownStatuses.includes(picked) ? picked : shownStatuses.find((s) => visible.some((t) => t.status === s)) ?? shownStatuses[0];
   const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
@@ -84,16 +107,23 @@ export default function CategoryBoard({ category, all, visible, status, sortBy, 
       </h2>
         {manage && (
           <span className="flex gap-2 pr-4 text-slate-400">
-            <button type="button" aria-label={`Ganti nama kategori ${category.name}`} onClick={() => { const name = prompt("Nama kategori", category.name)?.trim(); if (name) renameCategory(category.id, name); }} className="hover:text-brand-orange"><Pencil className="size-4" /></button>
-            <button type="button" aria-label={`Hapus kategori ${category.name}`} onClick={() => confirm(`Hapus kategori ${category.name} beserta semua task-nya?`) && deleteCategory(category.id)} className="hover:text-red-600"><Trash2 className="size-4" /></button>
+            <button type="button" aria-label={`Ganti nama kategori ${category.name}`} onClick={async () => { const name = (await prompt("Nama kategori", category.name))?.trim(); if (name) send("PATCH", url, { categoryId: category.id, name }); }} className="text-brand-orange hover:text-brand-orange-dark"><Pencil className="size-4" /></button>
+            <button type="button" aria-label={`Hapus kategori ${category.name}`} onClick={async () => (await confirm(`Hapus kategori ${category.name} beserta semua task-nya?`)) && send("DELETE", `${url}?category=${category.id}`)} className="text-red-500 hover:text-red-700"><Trash2 className="size-4" /></button>
           </span>
         )}
       </div>
 
       {open && (
-        <div className="anim-in grid md:grid-cols-3 gap-3 items-start border-t border-orange-200 p-3">
-          {statuses.filter((s) => !status || s === status).map((s) => (
-            <Column key={s} status={s} tasks={sortTasks(visible.filter((t) => t.status === s), s, sortBy)} onEdit={onEdit} />
+        <div className="anim-in grid grid-cols-1 md:grid-cols-3 gap-3 items-start border-t border-orange-200 p-3">
+          <div className="md:hidden flex gap-1 rounded-xl bg-slate-100 p-1">
+            {shownStatuses.map((s) => (
+              <button key={s} type="button" aria-pressed={s === tab} onClick={() => setPicked(s)} className={`flex-1 min-w-0 rounded-lg px-1 py-2 body-sm font-bold ${s === tab ? "bg-white text-brand-dark shadow-xs" : "text-slate-500"}`}>
+                {statusLabel[s]} ({visible.filter((t) => t.status === s).length})
+              </button>
+            ))}
+          </div>
+          {shownStatuses.map((s) => (
+            <Column key={s} active={s === tab} status={s} tasks={sortTasks(visible.filter((t) => t.status === s), s, sortBy)} onEdit={onEdit} />
           ))}
         </div>
       )}

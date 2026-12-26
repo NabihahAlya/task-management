@@ -1,23 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { Upload } from "lucide-react";
-import { allowedStatuses, priorities, priorityLabel, statusLabel, type Task } from "@/lib/mock-data";
-import { ATTACHMENT_ACCEPT, checkAttachment, taskSchema } from "@/lib/validation/project";
+import { allowedStatuses, checkAttachment, priorities, priorityLabel, statusLabel, taskSchema } from "@/lib/validation/project";
+import type { TaskItem } from "@/lib/services/project";
 import { getFieldErrors, type FieldErrors } from "@/lib/validation/auth";
-import { useApp } from "@/components/component-shared/DummyDataStore";
+import useApi from "@/app/hooks/useApi";
+import FileFields, { saveFileChanges } from "@/components/component-task/FileFields";
 import FormField from "@/components/component-shared/FormField";
 
-export default function TaskForm({ task, projectId, onDone }: { task?: Task; projectId: string; onDone: () => void }) {
-  const { projects, categories, saveTask, userName } = useApp();
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [fileName, setFileName] = useState("");
-  const [newCategory, setNewCategory] = useState(false);
-  // Kategori dan penanggung jawab mengikuti project tempat task berada
-  const project = projects.find((p) => p.id === projectId);
-  const projectCategories = categories.filter((c) => c.projectId === projectId);
+interface Props {
+  task?: TaskItem;
+  projectId: string;
+  categories: { id: string; name: string }[];
+  members: { id: string; name: string }[];
+  onDone: () => void;
+}
 
-  function onSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+export default function TaskForm({ task, projectId, categories, members, onDone }: Props) {
+  const send = useApi();
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [newCategory, setNewCategory] = useState(false);
+
+  async function onSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const file = data.get("attachment");
@@ -28,7 +33,10 @@ export default function TaskForm({ task, projectId, onDone }: { task?: Task; pro
     if (!result.success || fileError) {
       return setErrors({ ...(result.success ? {} : getFieldErrors(result.error)), attachment: fileError ? [fileError] : undefined });
     }
-    saveTask(result.data, task?.id, attachment);
+    if (!attachment) data.delete("attachment");
+    setSaving(true);
+    if (!(await send(task ? "PATCH" : "POST", task ? `/api/tasks/${task.id}` : "/api/tasks", data))) return setSaving(false);
+    if (task) await saveFileChanges(send, task.id, task.documents, data);
     onDone();
   }
 
@@ -49,9 +57,9 @@ export default function TaskForm({ task, projectId, onDone }: { task?: Task; pro
               <button type="button" onClick={() => setNewCategory(false)} className="btn btn-outline btn-sm">Batal</button>
             </span>
           ) : (
-            <select name="category" defaultValue={projectCategories.find((c) => c.id === task?.categoryId)?.name ?? ""} onChange={(e) => e.target.value === "__new" && setNewCategory(true)} className="input-field">
+            <select name="category" defaultValue={task?.category ?? ""} onChange={(e) => e.target.value === "__new" && setNewCategory(true)} className="input-field">
               <option value="">Pilih kategori</option>
-              {projectCategories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+              {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
               <option value="__new">+ Kategori baru</option>
             </select>
           )}
@@ -59,7 +67,7 @@ export default function TaskForm({ task, projectId, onDone }: { task?: Task; pro
         <FormField label="Penanggung jawab" error={errors.assigneeId?.[0]}>
           <select name="assigneeId" defaultValue={task?.assigneeId ?? ""} className="input-field">
             <option value="">Pilih anggota</option>
-            {project?.memberIds.map((id) => <option key={id} value={id}>{userName(id)}</option>)}
+            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </FormField>
         <FormField label="Deadline" error={errors.dueDate?.[0]}>
@@ -81,19 +89,10 @@ export default function TaskForm({ task, projectId, onDone }: { task?: Task; pro
         // Task baru selalu mulai dari To Do
         <input type="hidden" name="status" value="TODO" />
       )}
-      <div className="space-y-1">
-        <span className="block body-sm font-bold text-slate-600 uppercase tracking-wider">Lampiran (opsional)</span>
-        <label className="flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-orange-300 bg-brand-orange-light/30 p-4 text-center hover:bg-brand-orange-light/60 focus-within:border-brand-orange">
-          <Upload className="size-6 text-brand-orange" />
-          <span className="body-text font-semibold text-brand-dark break-all">{fileName || "Klik untuk memilih file"}</span>
-          <span className="body-sm text-slate-500">PDF, PNG, JPG, atau DOCX, maksimal 2 MB</span>
-          <input type="file" name="attachment" accept={ATTACHMENT_ACCEPT} onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")} className="sr-only" />
-        </label>
-        {errors.attachment && <span role="alert" className="block body-sm font-medium text-red-600">{errors.attachment[0]}</span>}
-      </div>
+      <FileFields files={task?.documents ?? []} inputName="attachment" error={errors.attachment?.[0]} />
       <div className="flex justify-end gap-2 pt-2">
         <button type="button" onClick={onDone} className="btn btn-outline">Batal</button>
-        <button type="submit" className="btn btn-primary">{task ? "Simpan" : "Tambah Task"}</button>
+        <button type="submit" disabled={saving} className="btn btn-primary">{task ? "Simpan" : "Tambah Task"}</button>
       </div>
     </form>
   );

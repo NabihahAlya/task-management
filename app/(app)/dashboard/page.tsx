@@ -1,15 +1,16 @@
 import { Suspense } from "react";
 import AdminDashboard from "@/components/component-dashboard/AdminDashboard";
 import ProjectList from "@/components/component-project/ProjectList";
-import { requireUser } from "@/lib/services/session";
+import { getDashboard, getProjects } from "@/lib/services/project";
+import { requireUser, ROLE } from "@/lib/services/session";
 import Loading from "../loading";
 
 async function Content() {
-  const { role } = await requireUser();
-  return role === "ADMIN" ? <AdminDashboard /> : <ProjectList />;
+  const user = await requireUser();
+  if (user.role === ROLE.ADMIN) return <AdminDashboard {...await getDashboard(user)} />;
+  return <ProjectList projects={await getProjects(user)} isAdmin={false} />;
 }
 
-// Suspense: kerangka loading langsung tampil saat menu diklik, sementara role dicek di server
 export default function DashboardPage() {
   return (
     <Suspense fallback={<Loading />}>

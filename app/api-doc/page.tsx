@@ -2,7 +2,7 @@ import { getApiDocs } from "@/lib/swagger";
 import ReactSwagger from "./react-swagger";
 
 export default async function IndexPage() {
-  const spec = await getApiDocs();
+  const spec = getApiDocs();
   return (
     <section className="container mx-auto bg-white p-4">
       <ReactSwagger spec={spec} />

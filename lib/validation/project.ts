@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const projectSchema = z.object({
-  title: z.string().trim().min(3, "Nama project minimal 3 karakter").max(100, "Nama project maksimal 100 karakter"),
+  title: z.string().trim().min(1, { error: "Nama project wajib diisi", abort: true }).min(3, "Nama project minimal 3 karakter").max(100, "Nama project maksimal 100 karakter"),
   description: z.string().trim().max(2000, "Deskripsi maksimal 2000 karakter"),
 });
 
@@ -33,3 +33,15 @@ export function checkAttachment(file: File) {
 
 export type ProjectInput = z.infer<typeof projectSchema>;
 export type TaskInput = z.infer<ReturnType<typeof taskSchema>>;
+
+export type TaskStatus = TaskInput["status"];
+export type TaskPriority = TaskInput["priority"];
+
+export const statusLabel: Record<TaskStatus, string> = { TODO: "To Do", IN_PROGRESS: "In Progress", DONE: "Done" };
+export const priorityLabel: Record<TaskPriority, string> = { LOW: "Low", MEDIUM: "Medium", HIGH: "High" };
+export const statuses = Object.keys(statusLabel) as TaskStatus[];
+export const priorities = Object.keys(priorityLabel) as TaskPriority[];
+
+/** Status hanya boleh pindah satu langkah, tidak boleh loncat */
+export const allowedStatuses = (current: TaskStatus) =>
+  statuses.filter((s) => Math.abs(statuses.indexOf(s) - statuses.indexOf(current)) <= 1);

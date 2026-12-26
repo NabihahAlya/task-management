@@ -1,4 +1,4 @@
-import { priorityLabel, statusLabel, type TaskPriority, type TaskStatus } from "@/lib/mock-data";
+import { priorityLabel, statusLabel, type TaskPriority, type TaskStatus } from "@/lib/validation/project";
 
 const statusClass: Record<TaskStatus, string> = { TODO: "badge-todo", IN_PROGRESS: "badge-in-progress", DONE: "badge-done" };
 const priorityClass: Record<TaskPriority, string> = { LOW: "badge-low", MEDIUM: "badge-medium", HIGH: "badge-high" };

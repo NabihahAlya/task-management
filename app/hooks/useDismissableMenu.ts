@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 
-/** <details> yang tertutup saat klik di luar atau tekan Escape */
 export default function useDismissableMenu() {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {

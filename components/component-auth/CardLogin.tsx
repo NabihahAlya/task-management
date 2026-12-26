@@ -70,11 +70,12 @@ interface InputFieldProps {
   icon: LucideIcon;
   type?: string;
   placeholder?: string;
+  defaultValue?: string;
   autoComplete?: string;
   error?: string;
 }
 
-export function InputField({ label, name, icon: Icon, type = "text", placeholder, autoComplete, error }: InputFieldProps) {
+export function InputField({ label, name, icon: Icon, type = "text", placeholder, defaultValue, autoComplete, error }: InputFieldProps) {
   const errorId = `${name}-error`;
   const [visible, setVisible] = useState(false);
   const isPassword = type === "password";
@@ -90,6 +91,7 @@ export function InputField({ label, name, icon: Icon, type = "text", placeholder
           name={name}
           type={isPassword && visible ? "text" : type}
           placeholder={placeholder}
+          defaultValue={defaultValue}
           autoComplete={autoComplete ?? (isPassword ? "new-password" : "off")}
           aria-invalid={!!error}
           aria-describedby={error ? errorId : undefined}
