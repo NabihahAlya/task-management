@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import UserTable from "@/components/component-users/UserTable";
-import { requireAdmin } from "@/lib/services/session";
+import { requirePermission } from "@/lib/services/session";
 import { getUsers } from "@/lib/services/user";
 import Loading from "../loading";
 
 async function Content() {
-  const admin = await requireAdmin();
+  const admin = await requirePermission("user:read");
   return <UserTable users={await getUsers()} meId={admin.id} />;
 }
 

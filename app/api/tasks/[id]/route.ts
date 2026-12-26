@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isForm, readForm } from "@/lib/form";
 import { addComment, deleteComment, deleteFile, deleteTask, downloadFile, editComment, renameFile, saveResult, setStatus, updateTask, uploadFile } from "@/lib/services/task";
 import { ApiError, withUser } from "@/lib/services/session";
 import { validateBody } from "@/lib/validation/auth";
@@ -14,8 +15,6 @@ const patchSchema = z.union([
   z.object({ commentId: z.string().min(1), content }),
   z.object({ fileId: z.string().min(1), fileName: z.string().trim().min(1).max(200) }),
 ]);
-
-const isForm = (request: Request) => request.headers.get("content-type")?.startsWith("multipart/form-data");
 
 /** ?file= mengunduh lampiran */
 export const GET = (request: Request, { params }: Context) =>
@@ -38,9 +37,8 @@ export const POST = (request: Request, { params }: Context) =>
   withUser(async (user) => {
     const { id } = await params;
     if (isForm(request)) {
-      const form = await request.formData();
-      const file = form.get("file");
-      if (!(file instanceof File)) throw new ApiError("Pilih file", 422);
+      const { form, file } = await readForm(request, "file");
+      if (!file) throw new ApiError("Pilih file", 422);
       await uploadFile(user, id, file, form.get("isResult") === "true");
       return Response.json({ message: "Lampiran ditambahkan" }, { status: 201 });
     }
@@ -56,9 +54,8 @@ export const PATCH = (request: Request, { params }: Context) =>
   withUser(async (user) => {
     const { id } = await params;
     if (isForm(request)) {
-      const form = await request.formData();
-      const file = form.get("attachment");
-      await updateTask(user, id, Object.fromEntries(form), file instanceof File && file.size > 0 ? file : undefined);
+      const { form, file } = await readForm(request, "attachment");
+      await updateTask(user, id, Object.fromEntries(form), file);
       return Response.json({ message: "Task diperbarui" });
     }
 

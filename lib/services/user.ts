@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { notDeleted } from "@/lib/services/project";
-import { ApiError, ROLE } from "@/lib/services/session";
+import { ApiError, authorize, ROLE, type User } from "@/lib/services/session";
 
 // Data untuk halaman khusus Admin. Hanya boleh dipakai di server.
 
@@ -12,8 +12,8 @@ export async function getUsers() {
 
 export type UserRow = Awaited<ReturnType<typeof getUsers>>[number];
 
-export async function setRole(admin: { id: string; role: string }, userId: string, isAdmin: boolean) {
-  if (admin.role !== ROLE.ADMIN) throw new ApiError("Khusus Admin");
+export async function setRole(admin: User, userId: string, isAdmin: boolean) {
+  authorize(admin, "user:update_role");
   // Mencegah Admin mencabut perannya sendiri
   if (admin.id === userId) throw new ApiError("Tidak bisa mengubah peran akun sendiri", 400);
 
@@ -34,8 +34,8 @@ export async function getLogs() {
 export type LogRow = Awaited<ReturnType<typeof getLogs>>[number];
 
 //Soft delete: akun tidak bisa login lagi, riwayatnya tetap ada
-export async function deleteUser(admin: { id: string; role: string }, userId: string) {
-  if (admin.role !== ROLE.ADMIN) throw new ApiError("Khusus Admin");
+export async function deleteUser(admin: User, userId: string) {
+  authorize(admin, "user:delete");
   if (admin.id === userId) throw new ApiError("Tidak bisa menghapus akun sendiri", 400);
 
   const deletedAt = new Date();

@@ -45,3 +45,8 @@ next-env.d.ts
 
 # file unggahan pengguna
 /uploads
+
+# AI agent
+/.agents
+/.claude
+/.windsurf

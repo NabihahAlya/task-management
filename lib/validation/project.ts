@@ -16,6 +16,7 @@ export const taskSchema = (savedDueDate?: string) =>
     dueDate: z
       .string()
       .min(1, { error: "Isi deadline", abort: true })
+      .pipe(z.iso.date("Format deadline tidak valid"))
       // en-CA menghasilkan format YYYY-MM-DD sesuai zona waktu pengguna
       .refine((date) => date === savedDueDate || date >= new Date().toLocaleDateString("en-CA"), "Deadline tidak boleh sebelum hari ini"),
     priority: z.enum(["LOW", "MEDIUM", "HIGH"]),

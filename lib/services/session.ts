@@ -2,6 +2,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/auth";
+import { can, type Permission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 
@@ -14,13 +15,14 @@ export const getUser = cache(async () => {
   const user = session?.user?.id
     ? await prisma.user.findUnique({
         where: { id: session.user.id },
-        select: { id: true, name: true, email: true, image: true, role: { select: { name: true } } },
+        select: { id: true, name: true, email: true, image: true, role: { select: { name: true, rolePermissions: { select: { permission: { select: { name: true } } } } } } },
       })
     : null;
   if (!user) return null;
 
   const role: Role = user.role?.name === ROLE.ADMIN ? ROLE.ADMIN : ROLE.MEMBER;
-  return { id: user.id, name: user.name ?? user.email, email: user.email, image: user.image, role };
+  const permissions = user.role?.rolePermissions.map(({ permission }) => permission.name) ?? [];
+  return { id: user.id, name: user.name ?? user.email, email: user.email, image: user.image, role, permissions };
 });
 
 
@@ -28,9 +30,9 @@ export async function requireUser() {
   return (await getUser()) ?? redirect("/login");
 }
 
-export async function requireAdmin() {
+export async function requirePermission(permission: Permission) {
   const user = await requireUser();
-  if (user.role !== ROLE.ADMIN) redirect("/dashboard");
+  if (!can(user, permission)) redirect("/dashboard");
   return user;
 }
 
@@ -41,7 +43,12 @@ export class ApiError extends Error {
   }
 }
 
-type SessionUser = NonNullable<Awaited<ReturnType<typeof getUser>>>;
+export type SessionUser = NonNullable<Awaited<ReturnType<typeof getUser>>>;
+export type User = Pick<SessionUser, "id" | "permissions">;
+
+export function authorize(user: User, permission: Permission) {
+  if (!can(user, permission)) throw new ApiError("Anda tidak punya izin untuk melakukan ini");
+}
 
 // Pembungkus route API, wajib login, lalu error diubah menjadi balasan JSON
 export async function withUser(run: (user: SessionUser) => Promise<Response>) {

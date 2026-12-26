@@ -5,8 +5,9 @@ import { after } from "next/server";
 import { formatDate } from "@/lib/format-date";
 import { appUrl, emailButton, escapeHtml, sendMail } from "@/lib/services/mail";
 import { prisma } from "@/lib/prisma";
-import { log, notDeleted, taskInclude, toTaskItem, visibleTo, type User } from "@/lib/services/project";
-import { ApiError, ROLE } from "@/lib/services/session";
+import { can } from "@/lib/permissions";
+import { canManageProject, log, notDeleted, taskInclude, toTaskItem, visibleTo } from "@/lib/services/project";
+import { ApiError, authorize, type User } from "@/lib/services/session";
 import { allowedStatuses, checkAttachment, statusLabel, taskSchema, type TaskInput, type TaskStatus } from "@/lib/validation/project";
 import { getFieldErrors } from "@/lib/validation/auth";
 
@@ -17,6 +18,7 @@ const UPLOAD_DIR = path.join(process.cwd(), "uploads");
 
 // Task yang boleh dilihat user ini. Tidak ada atau tidak berhak = error.
 async function findTask(user: User, id: string) {
+  authorize(user, "task:read");
   const task = await prisma.task.findFirst({ where: { id, ...notDeleted, project: visibleTo(user) }, include: taskInclude });
   if (!task) throw new ApiError("Task tidak ditemukan atau Anda tidak punya akses", 404);
   return { ...toTaskItem(task), assigned: task.assigneeId === user.id };
@@ -55,6 +57,7 @@ function requireAllowed(allowed: boolean) {
 }
 
 export async function getTask(user: User, id: string) {
+  authorize(user, "task:read");
   const task = await prisma.task.findFirst({
     where: { id, ...notDeleted, project: visibleTo(user) },
     include: {
@@ -75,7 +78,7 @@ export async function getTask(user: User, id: string) {
   if (!task) return null;
 
   const { project } = task;
-  const isOwner = user.role === ROLE.ADMIN || project.ownerId === user.id;
+  const isOwner = canManageProject(user, project.ownerId);
   return {
     ...toTaskItem(task),
     assigned: task.assigneeId === user.id,
@@ -98,7 +101,7 @@ export async function getTask(user: User, id: string) {
       userName: c.user.name ?? c.user.email,
       image: c.user.image,
       canEdit: c.userId === user.id,
-      canDelete: c.userId === user.id || user.role === ROLE.ADMIN,
+      canDelete: c.userId === user.id || can(user, "comment:delete"),
     })),
   };
 }
@@ -123,7 +126,8 @@ async function categoryId(projectId: string, name: string) {
 }
 
 // isi awal file ikut dicek
-async function readUpload(file: File) {
+async function readUpload(user: User, file: File) {
+  authorize(user, "attachment:upload");
   const error = checkAttachment(file);
   if (error) throw new ApiError(error, 422);
 
@@ -142,7 +146,7 @@ async function readUpload(file: File) {
 }
 
 async function storeFile(user: User, task: { id: string; projectId: string }, file: File, isResult: boolean) {
-  const { bytes, ext, mimeType } = await readUpload(file);
+  const { bytes, ext, mimeType } = await readUpload(user, file);
   const filePath = randomUUID() + ext;
   await mkdir(UPLOAD_DIR, { recursive: true });
   await writeFile(path.join(UPLOAD_DIR, filePath), bytes);
@@ -151,11 +155,12 @@ async function storeFile(user: User, task: { id: string; projectId: string }, fi
 }
 
 export async function createTask(user: User, values: Record<string, unknown>, file?: File) {
+  authorize(user, "task:create");
   const project = await prisma.project.findFirst({ where: { id: String(values.projectId), ...visibleTo(user) } });
   requireAllowed(!!project);
 
   const { category, dueDate, status, ...data } = await parseTask({ ...values, status: "TODO" });
-  if (file) await readUpload(file); 
+  if (file) await readUpload(user, file);
   const task = await prisma.task.create({
     data: { ...data, status, dueDate: new Date(dueDate), categoryId: await categoryId(data.projectId, category) },
   });
@@ -165,11 +170,13 @@ export async function createTask(user: User, values: Record<string, unknown>, fi
 }
 
 export async function updateTask(user: User, id: string, values: Record<string, unknown>, file?: File) {
+  authorize(user, "task:update");
   const task = await findTask(user, id);
 
   const { category, dueDate, status, ...data } = await parseTask({ ...values, projectId: task.projectId }, task.dueDate);
+  if (status !== task.status) authorize(user, "task:update_status");
   if (!allowedStatuses(task.status).includes(status)) throw new ApiError("Status hanya bisa pindah satu langkah", 422);
-  if (file) await readUpload(file);
+  if (file) await readUpload(user, file);
   const updated = await prisma.task.update({
     where: { id },
     data: { ...data, status, dueDate: new Date(dueDate), categoryId: await categoryId(task.projectId, category) },
@@ -180,12 +187,14 @@ export async function updateTask(user: User, id: string, values: Record<string, 
 }
 
 export async function deleteTask(user: User, id: string) {
+  authorize(user, "task:delete");
   const task = await findTask(user, id);
   await prisma.task.update({ where: { id }, data: { deletedAt: new Date() } });
   await log(task.projectId, user.id, "DELETE_TASK", `Menghapus task ${task.title}`);
 }
 
 export async function setStatus(user: User, id: string, status: TaskStatus) {
+  authorize(user, "task:update_status");
   const task = await findTask(user, id);
   if (!allowedStatuses(task.status).includes(status)) throw new ApiError("Status hanya bisa pindah satu langkah", 422);
   await prisma.task.update({ where: { id }, data: { status } });
@@ -193,6 +202,7 @@ export async function setStatus(user: User, id: string, status: TaskStatus) {
 }
 
 export async function saveResult(user: User, id: string, result: string) {
+  authorize(user, "task:update");
   const task = await findTask(user, id);
   requireAllowed(task.assigned);
   await prisma.task.update({ where: { id }, data: { result: result || null } });
@@ -200,11 +210,13 @@ export async function saveResult(user: User, id: string, result: string) {
 }
 
 export async function addComment(user: User, taskId: string, content: string) {
+  authorize(user, "comment:create");
   await findTask(user, taskId);
   await prisma.comment.create({ data: { taskId, userId: user.id, content } });
 }
 
 export async function editComment(user: User, taskId: string, id: string, content: string) {
+  authorize(user, "comment:create");
   await findTask(user, taskId);
   const { count } = await prisma.comment.updateMany({ where: { id, taskId, userId: user.id, ...notDeleted }, data: { content } });
   requireAllowed(count > 0);
@@ -212,7 +224,7 @@ export async function editComment(user: User, taskId: string, id: string, conten
 
 export async function deleteComment(user: User, taskId: string, id: string) {
   await findTask(user, taskId);
-  const own = user.role === ROLE.ADMIN ? {} : { userId: user.id };
+  const own = can(user, "comment:delete") ? {} : { userId: user.id };
   const { count } = await prisma.comment.updateMany({ where: { id, taskId, ...own, ...notDeleted }, data: { deletedAt: new Date() } });
   requireAllowed(count > 0);
 }
@@ -229,12 +241,13 @@ async function findFile(user: User, taskId: string, id: string) {
   const file = await prisma.attachment.findFirst({ where: { id, taskId } });
   if (!file) throw new ApiError("File tidak ditemukan", 404);
   const project = await prisma.project.findUniqueOrThrow({ where: { id: task.projectId }, select: { ownerId: true } });
-  const canEdit = canEditFile(user.role === ROLE.ADMIN || project.ownerId === user.id, user.id, file);
+  const canEdit = canEditFile(canManageProject(user, project.ownerId), user.id, file);
   return { task, file, canEdit };
 }
 
 // Semua anggota project boleh mengunduh
 export async function downloadFile(user: User, taskId: string, id: string) {
+  authorize(user, "attachment:download");
   const { file } = await findFile(user, taskId, id);
   const bytes = await readFile(path.join(UPLOAD_DIR, file.filePath)).catch(() => {
     throw new ApiError("File tidak ada di server", 404);
@@ -243,12 +256,16 @@ export async function downloadFile(user: User, taskId: string, id: string) {
 }
 
 export async function renameFile(user: User, taskId: string, id: string, fileName: string) {
-  const { canEdit } = await findFile(user, taskId, id);
+  authorize(user, "attachment:upload");
+  const { file, canEdit } = await findFile(user, taskId, id);
   requireAllowed(canEdit);
+  const extension = path.extname(file.fileName).toLowerCase();
+  if (path.extname(fileName).toLowerCase() !== extension) throw new ApiError(`Nama file harus berakhiran ${extension}`, 422);
   await prisma.attachment.update({ where: { id }, data: { fileName } });
 }
 
 export async function deleteFile(user: User, taskId: string, id: string) {
+  authorize(user, "attachment:upload");
   const { task, file, canEdit } = await findFile(user, taskId, id);
   requireAllowed(canEdit);
   await prisma.attachment.delete({ where: { id } });

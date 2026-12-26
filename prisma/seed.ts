@@ -2,6 +2,7 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, TaskPriority, TaskStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS } from "../lib/permissions";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
@@ -43,65 +44,15 @@ async function main() {
   });
 
   // 3. Seed Permissions
-  const permissionNames = [
-    // User management (khusus Admin)
-    "user:read",
-    "user:update_role",
-    "user:delete",
-    // Project management
-    "project:create",
-    "project:read",
-    "project:read_all",
-    "project:update",
-    "project:delete",
-    "project:manage_members",
-    // Task management
-    "task:create",
-    "task:read",
-    "task:update",
-    "task:update_status",
-    "task:delete",
-    // Attachment & Comment
-    "attachment:upload",
-    "attachment:download",
-    "comment:create",
-    "comment:delete",
-  ];
+  await prisma.permission.createMany({ data: PERMISSIONS.map((name) => ({ name })) });
+  const permissions = await prisma.permission.findMany();
 
-  const permissions = await Promise.all(
-    permissionNames.map((name) => prisma.permission.create({ data: { name } }))
-  );
-
-  const permMap = new Map(permissions.map((p) => [p.name, p.id]));
-
-  await prisma.rolePermission.createMany({
-    data: permissions.map((p) => ({
-      roleId: adminRole.id,
-      permissionId: p.id,
-    })),
-  });
-
-  const memberPermissionNames = [
-    "project:create",
-    "project:read",
-    "project:update",
-    "project:manage_members",
-    "task:create",
-    "task:read",
-    "task:update",
-    "task:update_status",
-    "task:delete",
-    "attachment:upload",
-    "attachment:download",
-    "comment:create",
-  ];
-
-  await prisma.rolePermission.createMany({
-    data: memberPermissionNames.map((name) => ({
-      roleId: memberRole.id,
-      permissionId: permMap.get(name)!,
-    })),
-  });
+  for (const role of [adminRole, memberRole]) {
+    const names: string[] = DEFAULT_ROLE_PERMISSIONS[role.name as keyof typeof DEFAULT_ROLE_PERMISSIONS];
+    await prisma.rolePermission.createMany({
+      data: permissions.filter((p) => names.includes(p.name)).map((p) => ({ roleId: role.id, permissionId: p.id })),
+    });
+  }
 
   // 4. Seed Users
   const adminPasswordHash = await bcrypt.hash("Admin123!", 10);

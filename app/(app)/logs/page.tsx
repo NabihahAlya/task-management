@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import LogList from "@/components/component-logs/LogList";
-import { requireAdmin } from "@/lib/services/session";
+import { requirePermission } from "@/lib/services/session";
 import { getLogs } from "@/lib/services/user";
 import Loading from "../loading";
 
 async function Content() {
-  await requireAdmin();
+  await requirePermission("log:read");
   return <LogList logs={await getLogs()} />;
 }
 

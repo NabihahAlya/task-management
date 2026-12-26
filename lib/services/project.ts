@@ -1,28 +1,34 @@
 import { TaskStatus, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { appUrl, emailButton, escapeHtml, sendMail } from "@/lib/services/mail";
-import { ApiError, ROLE, type Role } from "@/lib/services/session";
+import { can, type Permission } from "@/lib/permissions";
+import { ApiError, authorize, type User } from "@/lib/services/session";
 import type { ProjectInput } from "@/lib/validation/project";
+
 export const notDeleted = { deletedAt: null };
 
-export type User = { id: string; role: Role };
-export const visibleTo = (user: User) => ({
-  ...notDeleted,
-  ...(user.role !== ROLE.ADMIN && { members: { some: { userId: user.id, ...notDeleted } } }),
-});
+export function visibleTo(user: User) {
+  authorize(user, "project:read");
+  return { ...notDeleted, ...(!can(user, "project:read_all") && { members: { some: { userId: user.id, ...notDeleted } } }) };
+}
+
+export const canManageProject = (user: User, ownerId: string) => ownerId === user.id || can(user, "project:manage_all");
 
 const personSelect = { id: true, name: true, email: true, image: true } as const;
 
 export const log = (projectId: string, userId: string, action: string, description: string) =>
   prisma.activityLog.create({ data: { projectId, userId, action, description } });
-const findManageable = (user: User, id: string) =>
-  prisma.project.findFirst({
-    where: { id, ...notDeleted, ...(user.role !== ROLE.ADMIN && { ownerId: user.id }) },
+
+async function findManageable(user: User, id: string, permission: Permission) {
+  authorize(user, permission);
+  return prisma.project.findFirst({
+    where: { id, ...notDeleted, ...(!can(user, "project:manage_all") && { ownerId: user.id }) },
     select: { title: true },
   });
+}
 
-//Admin melihat semua project, Member hanya project yang diikutinya. 
-export async function getProjects(user: { id: string; role: Role }) {
+// Admin melihat semua project, Member hanya project yang diikutinya.
+export async function getProjects(user: User) {
   const projects = await prisma.project.findMany({
     where: visibleTo(user),
     orderBy: { createdAt: "desc" },
@@ -41,7 +47,7 @@ export async function getProjects(user: { id: string; role: Role }) {
       description: project.description ?? "",
       createdAt: project.createdAt.toISOString(),
       isOwner: project.ownerId === user.id,
-      canManage: user.role === ROLE.ADMIN || project.ownerId === user.id,
+      canManage: canManageProject(user, project.ownerId),
       ownerName: owner.name ?? owner.email,
       members: members.map(({ user: member }) => ({ id: member.id, name: member.name ?? member.email, image: member.image })),
       taskCount: tasks.length,
@@ -53,6 +59,7 @@ export async function getProjects(user: { id: string; role: Role }) {
 export type ProjectSummary = Awaited<ReturnType<typeof getProjects>>[number];
 
 export async function createProject(user: User, data: ProjectInput) {
+  authorize(user, "project:create");
   const project = await prisma.project.create({
     data: { ...data, ownerId: user.id, members: { create: { userId: user.id } } },
   });
@@ -61,7 +68,7 @@ export async function createProject(user: User, data: ProjectInput) {
 
 // false = project tidak ada atau user tidak berhak 
 export async function updateProject(user: User, id: string, data: ProjectInput) {
-  if (!(await findManageable(user, id))) return false;
+  if (!(await findManageable(user, id, "project:update"))) return false;
   await prisma.project.update({ where: { id }, data });
   await log(id, user.id, "UPDATE_PROJECT", `Mengubah project ${data.title}`);
   return true;
@@ -69,7 +76,7 @@ export async function updateProject(user: User, id: string, data: ProjectInput) 
 
 // Soft delete, datanya disembunyikan, tidak benar-benar dibuang
 export async function deleteProject(user: User, id: string) {
-  const project = await findManageable(user, id);
+  const project = await findManageable(user, id, "project:delete");
   if (!project) return false;
   await prisma.project.update({ where: { id }, data: { deletedAt: new Date() } });
   await log(id, user.id, "DELETE_PROJECT", `Menghapus project ${project.title}`);
@@ -123,7 +130,7 @@ export async function getProjectDetail(user: User, id: string) {
   });
   if (!project) return null;
 
-  const canManage = user.role === ROLE.ADMIN || project.ownerId === user.id;
+  const canManage = canManageProject(user, project.ownerId);
   const logs = canManage
     ? await prisma.activityLog.findMany({ where: { projectId: id }, orderBy: { createdAt: "desc" }, take: 5, include: { user: { select: personSelect } } })
     : [];
@@ -149,13 +156,13 @@ export async function getProjectDetail(user: User, id: string) {
 
 export type ProjectDetail = NonNullable<Awaited<ReturnType<typeof getProjectDetail>>>;
 
-async function requireManageable(user: User, id: string) {
-  const project = await findManageable(user, id);
+async function requireManageable(user: User, id: string, permission: Permission) {
+  const project = await findManageable(user, id, permission);
   if (!project) throw new ApiError("Anda tidak berhak mengelola project ini");
 }
 
 export async function addMember(user: User, projectId: string, email: string) {
-  await requireManageable(user, projectId);
+  await requireManageable(user, projectId, "project:manage_members");
   const target = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" }, ...notDeleted } });
   if (!target) return invite(user, projectId, email.toLowerCase());
 
@@ -206,13 +213,13 @@ async function invite(user: User, projectId: string, email: string) {
 }
 
 export async function cancelInvitation(user: User, projectId: string, id: string) {
-  await requireManageable(user, projectId);
+  await requireManageable(user, projectId, "project:manage_members");
   const { count } = await prisma.invitation.deleteMany({ where: { id, projectId } });
   if (!count) throw new ApiError("Undangan tidak ditemukan", 404);
 }
 
 export async function removeMember(user: User, projectId: string, memberId: string) {
-  await requireManageable(user, projectId);
+  await requireManageable(user, projectId, "project:manage_members");
   const member = await prisma.projectMember.findFirst({ where: { projectId, userId: memberId, ...notDeleted }, include: { user: true, project: true } });
   if (!member) throw new ApiError("Anggota tidak ditemukan", 404);
   if (member.project.ownerId === memberId) throw new ApiError("Owner tidak bisa dikeluarkan", 400);
@@ -223,7 +230,7 @@ export async function removeMember(user: User, projectId: string, memberId: stri
 }
 
 async function findCategory(user: User, projectId: string, id: string) {
-  await requireManageable(user, projectId);
+  await requireManageable(user, projectId, "project:update");
   const category = await prisma.category.findFirst({ where: { id, projectId, ...notDeleted } });
   if (!category) throw new ApiError("Kategori tidak ditemukan", 404);
   return category;

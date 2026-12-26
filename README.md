@@ -77,6 +77,15 @@ npm run dev
 
 Buka http://localhost:3000.
 
+### 4. Pengujian
+
+```bash
+npm run lint
+npm test
+```
+
+`npm test` menguji permission tiap role, urutan status, deadline, isian wajib, aturan lampiran, dan redirect ke `/login`. Tidak butuh database.
+
 ## Akun demo
 
 | Role | Email | Password |
@@ -123,12 +132,14 @@ flowchart LR
 | `lib/services` | Logika bisnis dan query database |
 | `lib/validation` | Skema Zod, dipakai browser dan server |
 | `prisma` | Skema, migrasi, seeder |
+| `proxy.ts` | Redirect awal ke `/login` |
+| `tests` | Pengujian otomatis |
 
 ### Alur autentikasi
 
 1. Login email/password (password di-hash bcrypt) atau OAuth Google/GitHub.
 2. Auth.js membuat sesi JWT di cookie **httpOnly**: 1 hari, atau 30 hari jika "Ingat Saya".
-3. Setiap halaman dan API terproteksi membaca role terbaru dari database. Belum login diarahkan ke `/login`.
+3. Setiap halaman dan API terproteksi membaca role terbaru dari database. Belum login diarahkan ke `/login` oleh `proxy.ts`, lalu sesi dan role diperiksa lagi di server.
 4. Sesi hangus jika password diganti atau akun dihapus.
 
 ## Pembaruan data
@@ -150,11 +161,29 @@ Halaman mengambil ulang data tiap 10 detik dan saat tab dibuka lagi, jadi peruba
 
 Anggota mengelola task di project yang diikutinya, tetapi tidak bisa mengubah project atau mengatur anggota.
 
+### Role dan permission
+
+Server memeriksa dua hal pada setiap aksi:
+
+1. **Permission dari role**, dibaca dari tabel `role_permissions` di setiap request. Perubahan di database langsung berlaku tanpa login ulang.
+2. **Hubungan dengan project**, yaitu owner atau anggota. Permission `project:read_all` dan `project:manage_all` melewati batas ini.
+
+| Permission | Admin | Member |
+|---|:-:|:-:|
+| `project:create`, `read`, `update`, `delete`, `manage_members` | ya | ya, ubah/hapus/kelola hanya project miliknya |
+| `project:read_all`, `project:manage_all` | ya | - |
+| `task:create`, `read`, `update`, `update_status`, `delete` | ya | ya, di project yang diikuti |
+| `attachment:upload`, `attachment:download`, `comment:create` | ya | ya, di project yang diikuti |
+| `comment:delete` (komentar orang lain) | ya | - |
+| `user:read`, `user:update_role`, `user:delete`, `log:read` | ya | - |
+
+Daftar permission ada di `lib/permissions.ts`.
+
 ## Aturan bisnis
 
 - Task wajib punya judul, deskripsi, penanggung jawab (anggota project), deadline (tidak boleh sebelum hari ini), dan prioritas Low/Medium/High.
 - Status berurutan: To Do, In Progress, Done. Tidak bisa meloncat.
-- Lampiran PDF/PNG/JPG/DOCX, maksimal 2 MB. Server memeriksa ekstensi, ukuran, dan isi awal file.
+- Lampiran PDF/PNG/JPG/DOCX, maksimal 2 MB. Server memeriksa ekstensi, ukuran, dan isi awal file. Ekstensi tidak bisa diubah saat mengganti nama file.
 - Penghapusan project, task, kategori, komentar, dan pengguna bersifat soft delete.
 
 ## Undangan anggota
@@ -266,4 +295,7 @@ Jalankan aplikasi, lalu buka **`/api-doc`** (Swagger UI).
 
 ## Catatan deployment
 
-Lampiran disimpan di folder `uploads/` pada server. Untuk hosting serverless (mis. Vercel), ganti dengan penyimpanan objek seperti Supabase Storage.
+- Lampiran disimpan di folder `uploads/`, jadi aplikasi perlu server dengan disk permanen (mis. VPS). Folder ini tidak ikut ke git.
+- Hosting serverless (mis. Vercel) belum didukung untuk lampiran karena disknya tidak permanen. `storeFile`, `downloadFile`, dan `deleteFile` di `lib/services/task.ts` perlu diarahkan ke penyimpanan objek seperti Supabase Storage.
+- Isi `AUTH_URL` dengan domain produksi, lalu daftarkan callback OAuth untuk domain tersebut.
+- Jalankan `npm run build` lalu `npm start`.
